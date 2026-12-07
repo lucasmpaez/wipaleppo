@@ -371,7 +371,7 @@ async function viewBenef(id, tab) {
           ${L.loan > 0 ? `<b class="big">${pctText(L.pct)}</b><div class="progress"><span style="width:${Math.min(100, Math.round((L.pct || 0) * 100))}%"></span></div>
           <span class="small">${t("amount_remaining")}: ${money(L.remaining)}</span>` : `<b class="big">–</b>`}</div>
       </div>
-      <h3>${t("timeline")}</h3>
+      <h3>${t("timeline", { n: p.total })}</h3>
       ${timelineHTML(b, reports || [], `#/b/${id}/r/`)}
     </div>
     <div class="tabs">${tabs.map((x) => `<a class="tab ${x === tab ? "on" : ""}" href="#/b/${esc(id)}/${x}">${t(x === "visits" ? "visits" : x)}${x === "media" ? ` (${media.length})` : x === "visits" ? ` (${visits.length})` : ""}</a>`).join("")}</div>
@@ -535,6 +535,7 @@ async function viewBenefForm(id) {
           <option value="false" ${b.is_breadwinner === false ? "selected" : ""}>${t("no")}</option></select></label>
         ${inp("dependents", "number", 'min="0"')}${inp("employees", "number", 'min="0"')}
         <label><b>${t("program_start_date")}</b><input name="program_start_date" type="date" value="${esc(b.program_start_date || "")}" required></label>
+        ${inp("program_months", "number", 'min="1" max="120" required')}
         ${inp("loan_amount", "number", 'min="0"')}${inp("grant_amount", "number", 'min="0"')}
         <label class="check"><input type="checkbox" name="active" ${b.active ? "checked" : ""}> ${t("active")}</label>
       </div>
@@ -568,6 +569,7 @@ async function viewBenefForm(id) {
     ["edition", "city", "owner_name", "phone", "marital_status", "sector", "geographic_area", "governorate", "area", "district", "address", "business_name", "business_description"].forEach((k) => rec[k] = (fd.get(k) || "").trim() || null);
     rec.business_start_date = fd.get("business_start_date") || null;
     rec.program_start_date = fd.get("program_start_date");
+    rec.program_months = parseInt(fd.get("program_months"), 10) || PROGRAM_MONTHS;
     rec.is_breadwinner = fd.get("is_breadwinner") === "" ? null : fd.get("is_breadwinner") === "true";
     rec.dependents = fd.get("dependents") === "" ? null : parseInt(fd.get("dependents"), 10);
     rec.employees = fd.get("employees") === "" ? null : parseInt(fd.get("employees"), 10);
@@ -897,7 +899,7 @@ async function viewMyHome() {
       <p><b>${programText(p)}</b></p>${progressBar(p)}
       ${p.state === "running" ? btn : ""}
     </div>
-    <div class="card"><h3>${t("timeline")}</h3>${timelineHTML(b, reports, "#/r/")}</div>
+    <div class="card"><h3>${t("timeline", { n: p.total })}</h3>${timelineHTML(b, reports, "#/r/")}</div>
     ${L.loan > 0 ? `<div class="card"><h3>${t("loan")}</h3>
       <div class="results">
         <div><span>${t("loan_amount")}</span><b>${fmt(L.loan)}</b></div>

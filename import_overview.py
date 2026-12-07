@@ -18,6 +18,9 @@ What it does per row:
 import sys, re, datetime
 import openpyxl
 
+# Programme length per edition (months); others get 24
+PROGRAM_MONTHS_BY_EDITION = {"A2": 36}
+
 HEADER_KEYS = {
     "owner name": "owner_name", "business name": "business_name", "business description": "business_description",
     "industrial sector": "sector", "geographic area": "geographic_area", "status": "marital_status",
@@ -92,11 +95,11 @@ def main(path):
             out.append(f"""
 with b as (
   insert into public.beneficiaries (edition, city, owner_name, business_name, business_description, sector, geographic_area,
-    marital_status, dependents, employees, program_start_date, loan_amount, grant_amount)
+    marital_status, dependents, employees, program_start_date, program_months, loan_amount, grant_amount)
   values ({q(edition)}, 'Aleppo', {q(name)}, {q(clean_text(d.get('business_name')))}, {q(clean_text(d.get('business_description')))},
     {q(clean_text(d.get('sector')))}, {q(clean_text(d.get('geographic_area')))}, {q(status)},
     {number(d.get('dependents')) if number(d.get('dependents')) is not None else 'null'}, {employees if employees is not None else 'null'},
-    '{start}', {loan if loan else 'null'}, {grant if grant else 'null'})
+    '{start}', {PROGRAM_MONTHS_BY_EDITION.get(edition, 24)}, {loan if loan else 'null'}, {grant if grant else 'null'})
   returning id
 ), n as (
   insert into public.private_notes (beneficiary_id, notes) select id, {q(chr(10).join(notes)) if notes else 'null'} from b

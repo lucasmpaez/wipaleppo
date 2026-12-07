@@ -80,7 +80,7 @@ export const T = {
     new_visit: "+ زيارة جديدة", visit_date: "تاريخ الزيارة", coach: "المشرف (Coach)", coach_notes: "ملاحظات المشرف",
     add_files: "إضافة صور / فيديو", uploading: "جارٍ رفع الملفات…", video_too_big: "الفيديو أكبر من {n} ميغابايت، الرجاء تقصيره",
     no_visits: "لا توجد زيارات بعد", no_reports: "لا توجد تقارير بعد", no_media: "لا توجد صور أو فيديو بعد",
-    open_report: "فتح التقرير", timeline: "خط البرنامج (24 شهراً)",
+    open_report: "فتح التقرير", timeline: "خط البرنامج ({n} شهراً)", program_months: "مدة البرنامج (بالأشهر)",
     // beneficiary fields
     owner_name: "اسم صاحب المشروع", phone: "رقم الهاتف", governorate: "المحافظة", area: "المنطقة", district: "الناحية",
     address: "العنوان التفصيلي", business_name: "اسم المشروع", business_description: "وصف موجز للعمل التجاري",
@@ -141,7 +141,7 @@ export const T = {
     new_visit: "+ New visit", visit_date: "Visit date", coach: "Coach", coach_notes: "Coach's notes",
     add_files: "Add photos / videos", uploading: "Uploading…", video_too_big: "Video is larger than {n} MB, please shorten it",
     no_visits: "No visits yet", no_reports: "No reports yet", no_media: "No photos or videos yet",
-    open_report: "Open report", timeline: "Programme timeline (24 months)",
+    open_report: "Open report", timeline: "Programme timeline ({n} months)", program_months: "Programme length (months)",
     owner_name: "Project owner's name", phone: "Phone", governorate: "Governorate", area: "Area", district: "District",
     address: "Detailed address", business_name: "Business name", business_description: "Brief description of the business",
     is_breadwinner: "Breadwinner?", dependents: "N. family members", business_start_date: "Business start date",
