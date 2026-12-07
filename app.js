@@ -60,6 +60,14 @@ function loanInfo(b) {
   const loan = num(b.loan_amount), grant = num(b.grant_amount), repaid = num(b.amount_repaid);
   return { loan, grant, received: loan + grant, repaid, remaining: Math.max(0, loan - repaid), pct: loan > 0 ? repaid / loan : null };
 }
+// Arabic text when the app is in Arabic (falls back to English), and the reverse
+const bName = (b) => (S.lang === "ar" ? b.business_name_ar || b.business_name : b.business_name || b.business_name_ar) || "";
+const bDesc = (b) => (S.lang === "ar" ? b.business_description_ar || b.business_description : b.business_description || b.business_description_ar) || "";
+const SECTOR_AR = { medical: "طبي", industry: "صناعي", agricultural: "زراعي", service: "خدمي", production: "إنتاجي", productive: "إنتاجي",
+  recycling: "إعادة تدوير", "traditional profession": "مهنة تراثية" };
+const AREA_AR = { "aleppo": "حلب", "aleppo countryside": "ريف حلب", "idlib": "إدلب" };
+const trSector = (v) => (S.lang === "ar" && v && SECTOR_AR[v.trim().toLowerCase()]) || v || "";
+const trArea = (v) => (S.lang === "ar" && v && AREA_AR[v.trim().toLowerCase()]) || v || "";
 const pctText = (x) => x === null || x === undefined ? "–" : `${Math.round(x * 100)}%`;
 
 // Calculation exactly like the Excel sales sheet, but with MONTHLY depreciation
@@ -179,6 +187,7 @@ function renderShell() {
       <a class="brand" href="#/">WIP</a>
       <nav>${nav}</nav>
       <div class="right">
+        <button class="ghost" id="install" hidden>⤓ ${t("install_app")}</button>
         <button class="ghost" id="lang">${S.lang === "ar" ? "EN" : "عربي"}</button>
         ${S.profile ? `<button class="ghost" id="pw" title="${t("change_my_password")}">🔑</button><button class="ghost" id="out">${t("logout")}</button>` : ""}
       </div>
@@ -187,7 +196,28 @@ function renderShell() {
   document.getElementById("lang").onclick = () => { S.lang = S.lang === "ar" ? "en" : "ar"; store("wip_lang", S.lang); renderShell(); route(); };
   const out = document.getElementById("out"); if (out) out.onclick = async () => { await sb.auth.signOut(); S.profile = null; S.myBenef = null; go("#/"); renderShell(); route(); };
   const pw = document.getElementById("pw"); if (pw) pw.onclick = changeMyPassword;
+  setupInstallButton();
   document.querySelectorAll("header nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === (location.hash || "#/").split("?")[0]));
+}
+
+// ------------------------------------------------------------- install as app
+let installPrompt = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; setupInstallButton(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; setupInstallButton(); });
+
+function setupInstallButton() {
+  const b = document.getElementById("install"); if (!b) return;
+  b.hidden = isStandalone() || !(installPrompt || isIOS());
+  b.onclick = async () => {
+    if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; setupInstallButton(); return; }
+    modal(`<h3>${t("install_app")}</h3><p>${t("install_ios")}</p><div class="row"><button id="ok">OK</button></div>`,
+      (w, close) => { w.querySelector("#ok").onclick = close; });
+  };
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 
 function changeMyPassword() {
@@ -291,7 +321,7 @@ async function viewList() {
     const q = listState.q.toLowerCase();
     const shown = rows.filter((b) => {
       const p = programInfo(b);
-      const text = `${b.owner_name} ${b.business_name || ""} ${b.business_description || ""} ${b.area || ""} ${b.sector || ""} ${b.geographic_area || ""}`.toLowerCase();
+      const text = `${b.owner_name} ${b.business_name || ""} ${b.business_description || ""} ${b.business_name_ar || ""} ${b.business_description_ar || ""} ${b.area || ""} ${b.sector || ""} ${trSector(b.sector)} ${b.geographic_area || ""} ${trArea(b.geographic_area)}`.toLowerCase();
       if (q && !text.includes(q)) return false;
       if (listState.edition && b.edition !== listState.edition) return false;
       switch (listState.filter) {
@@ -307,7 +337,7 @@ async function viewList() {
       return `<a class="card item" href="#/b/${esc(b.id)}">
         <div class="item-head">
           <div><strong>${esc(b.owner_name)}</strong> ${b.edition ? `<span class="badge grey">${esc(b.edition)}</span>` : ""}${b.active ? "" : ` <span class="badge grey">✕</span>`}
-            <div class="muted small">${esc(b.business_name || b.business_description || "")}${b.sector ? " · " + esc(b.sector) : ""}${b.geographic_area ? " · " + esc(b.geographic_area) : ""}</div></div>
+            <div class="muted small">${esc(bName(b) || bDesc(b))}${b.sector ? " · " + esc(trSector(b.sector)) : ""}${b.geographic_area ? " · " + esc(trArea(b.geographic_area)) : ""}</div></div>
           <span class="badge st-${st}">${t("st_" + st)}</span>
         </div>
         <div class="small">${programText(p)}</div>${progressBar(p)}
@@ -357,7 +387,7 @@ async function viewBenef(id, tab) {
     <a href="#/" class="back">← ${t("beneficiaries")}</a>
     <div class="card">
       <div class="bar">
-        <div><h2>${esc(b.owner_name)} ${b.edition ? `<span class="badge grey">${esc(b.edition)}</span>` : ""}</h2><div class="muted">${esc(b.business_name || "")} ${b.business_description ? "· " + esc(b.business_description) : ""}</div></div>
+        <div><h2>${esc(b.owner_name)} ${b.edition ? `<span class="badge grey">${esc(b.edition)}</span>` : ""}</h2><div class="muted"><b>${esc(bName(b))}</b>${bDesc(b) ? " · " + esc(bDesc(b)) : ""}</div></div>
         <div class="row">
           <a class="btn" href="#/b/${esc(id)}/visit">${t("new_visit")}</a>
           <a class="btn ghost" href="#/b/${esc(id)}/edit">${t("edit")}</a>
@@ -455,8 +485,8 @@ async function viewBenef(id, tab) {
     body.innerHTML = `<div class="grid2">
       ${f("edition", b.edition)}${f("city", b.city)}
       ${f("owner_name", b.owner_name)}${f("phone", b.phone)}${f("marital_status", b.marital_status ? t(b.marital_status) : "")}${f("governorate", b.governorate)}${f("area", b.area)}${f("district", b.district)}${f("address", b.address)}
-      ${f("business_name", b.business_name)}${f("business_description", b.business_description)}
-      ${f("sector", b.sector)}${f("geographic_area", b.geographic_area)}${f("employees", b.employees)}
+      ${f("business_name", bName(b))}${f("business_description", bDesc(b))}
+      ${f("sector", trSector(b.sector))}${f("geographic_area", trArea(b.geographic_area))}${f("employees", b.employees)}
       ${f("income_12m", b.income_12m != null ? money(b.income_12m) : "")}${f("profit_12m", b.profit_12m != null ? money(b.profit_12m) : "")}
       ${f("is_breadwinner", b.is_breadwinner === null ? "" : t(b.is_breadwinner ? "yes" : "no"))}${f("dependents", b.dependents)}
       ${f("business_start_date", b.business_start_date && dateLabel(b.business_start_date))}${f("program_start_date", dateLabel(b.program_start_date))}
@@ -525,10 +555,11 @@ async function viewBenefForm(id) {
           ${["single", "married", "widowed", "divorced"].map((o) => `<option value="${o}" ${b.marital_status === o ? "selected" : ""}>${t(o)}</option>`).join("")}</select></label>
         ${inp("sector", "text", 'list="dl-sector"')}${inp("geographic_area", "text", 'list="dl-area"')}
         ${inp("governorate")}${inp("area")}${inp("district")}${inp("address")}
-        ${inp("business_name")}
+        ${inp("business_name")}${inp("business_name_ar", "text", 'dir="rtl"')}
         <label>${t("business_start_date")}<input name="business_start_date" type="date" value="${esc(b.business_start_date || "")}"></label>
       </div>
       <label>${t("business_description")}<textarea name="business_description" rows="2">${esc(b.business_description || "")}</textarea></label>
+      <label>${t("business_description_ar")}<textarea name="business_description_ar" rows="2" dir="rtl">${esc(b.business_description_ar || "")}</textarea></label>
       <div class="grid2">
         <label>${t("is_breadwinner")}<select name="is_breadwinner"><option value=""></option>
           <option value="true" ${b.is_breadwinner === true ? "selected" : ""}>${t("yes")}</option>
@@ -566,7 +597,7 @@ async function viewBenefForm(id) {
     e.preventDefault(); document.getElementById("bsave").disabled = true;
     const fd = new FormData(form);
     const rec = {};
-    ["edition", "city", "owner_name", "phone", "marital_status", "sector", "geographic_area", "governorate", "area", "district", "address", "business_name", "business_description"].forEach((k) => rec[k] = (fd.get(k) || "").trim() || null);
+    ["edition", "city", "owner_name", "phone", "marital_status", "sector", "geographic_area", "governorate", "area", "district", "address", "business_name", "business_description", "business_name_ar", "business_description_ar"].forEach((k) => rec[k] = (fd.get(k) || "").trim() || null);
     rec.business_start_date = fd.get("business_start_date") || null;
     rec.program_start_date = fd.get("program_start_date");
     rec.program_months = parseInt(fd.get("program_months"), 10) || PROGRAM_MONTHS;
@@ -702,8 +733,8 @@ async function exportExcel() {
   const L = (k) => t(k);
   const s1 = benefs.map((b) => { const p = programInfo(b); const ln = loanInfo(b); return {
     [L("edition")]: b.edition || "", [L("owner_name")]: b.owner_name, [L("username")]: b.username || "", [L("phone")]: b.phone || "", [L("governorate")]: b.governorate || "",
-    [L("area")]: b.area || "", [L("district")]: b.district || "", [L("business_name")]: b.business_name || "", [L("business_description")]: b.business_description || "",
-    [L("sector")]: b.sector || "", [L("geographic_area")]: b.geographic_area || "", [L("marital_status")]: b.marital_status ? L(b.marital_status) : "",
+    [L("area")]: b.area || "", [L("district")]: b.district || "", [L("business_name")]: bName(b), [L("business_description")]: bDesc(b),
+    [L("sector")]: trSector(b.sector), [L("geographic_area")]: trArea(b.geographic_area), [L("marital_status")]: b.marital_status ? L(b.marital_status) : "",
     [L("dependents")]: b.dependents ?? "", [L("employees")]: b.employees ?? "", [L("program_start_date")]: b.program_start_date, [L("month")]: p.state === "running" ? `${p.idx}/${p.total}` : programText(p),
     [L("visits")]: Number(b.visit_count), [L("last_visit")]: b.last_visit || "", [L("reports")]: Number(b.reports_submitted), [L("last_profit")]: b.last_profit ?? "",
     [L("amount_received")]: ln.received, [L("grant_amount")]: b.grant_amount ?? "", [L("loan_amount")]: b.loan_amount ?? "",
@@ -781,7 +812,7 @@ async function viewReport(bid, month) {
       <a href="${back}" class="back">← ${t("back")}</a>
       <form class="card report" id="rf">
         <div class="bar">
-          <div><h2>${t("report_for")} ${monthLabel(month)}</h2><div class="muted">${esc(b.owner_name)} · ${esc(b.business_name || "")}</div></div>
+          <div><h2>${t("report_for")} ${monthLabel(month)}</h2><div class="muted">${esc(b.owner_name)} · ${esc(bName(b))}</div></div>
           <div class="row">
             <select id="msel" title="${t("choose_month")}">${monthOpts.slice().reverse().map((m) => `<option value="${m}" ${m === month ? "selected" : ""}>${monthLabel(m)}</option>`).join("")}</select>
             <span class="badge st-${R.status}">${t("st_" + R.status)}</span>
@@ -895,7 +926,7 @@ async function viewMyHome() {
   view().innerHTML = `
     <div class="card">
       <h2>${t("welcome", { name: esc(b.owner_name) })}</h2>
-      <div class="muted">${esc(b.business_name || b.business_description || "")}</div>
+      <div class="muted">${esc(bName(b) || bDesc(b))}</div>
       <p><b>${programText(p)}</b></p>${progressBar(p)}
       ${p.state === "running" ? btn : ""}
     </div>
