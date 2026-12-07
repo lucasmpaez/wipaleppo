@@ -83,7 +83,7 @@ export const T = {
     open_report: "فتح التقرير", timeline: "خط البرنامج ({n} شهراً)", program_months: "مدة البرنامج (بالأشهر)",
     // beneficiary fields
     owner_name: "اسم صاحب المشروع", phone: "رقم الهاتف", governorate: "المحافظة", area: "المنطقة", district: "الناحية",
-    address: "العنوان التفصيلي", business_name: "اسم المشروع", business_description: "وصف موجز للعمل التجاري",
+    address: "العنوان التفصيلي", business_name: "اسم المشروع", business_name_ar: "اسم المشروع بالعربية", business_description_ar: "وصف المشروع بالعربية", business_description: "وصف موجز للعمل التجاري",
     is_breadwinner: "هل هو معيل؟", dependents: "عدد أفراد الأسرة", business_start_date: "تاريخ البدء بالعمل التجاري",
     program_start_date: "تاريخ بدء البرنامج مع WIP", grant_amount: "قيمة المنحة (إن وجدت)", loan_amount: "قيمة القرض (إن وجد)", active: "نشط في البرنامج",
     private_notes: "ملاحظات خاصة بالتنسيق (لا يراها المستفيد)", yes: "نعم", no: "لا", partly: "جزئياً",
@@ -143,7 +143,7 @@ export const T = {
     no_visits: "No visits yet", no_reports: "No reports yet", no_media: "No photos or videos yet",
     open_report: "Open report", timeline: "Programme timeline ({n} months)", program_months: "Programme length (months)",
     owner_name: "Project owner's name", phone: "Phone", governorate: "Governorate", area: "Area", district: "District",
-    address: "Detailed address", business_name: "Business name", business_description: "Brief description of the business",
+    address: "Detailed address", business_name: "Business name", business_name_ar: "Business name (Arabic)", business_description_ar: "Business description (Arabic)", business_description: "Brief description of the business",
     is_breadwinner: "Breadwinner?", dependents: "N. family members", business_start_date: "Business start date",
     program_start_date: "Programme start date with WIP", grant_amount: "Grant amount (if any)", loan_amount: "Loan amount (if any)", active: "Active in programme",
     private_notes: "Coordination-only notes (not visible to the beneficiary)", yes: "Yes", no: "No", partly: "Partly",

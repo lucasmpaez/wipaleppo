@@ -29,6 +29,8 @@ create table if not exists public.beneficiaries (
   address               text,
   business_name         text,
   business_description  text,
+  business_name_ar      text,                  -- Arabic version (shown when the app is in Arabic)
+  business_description_ar text,
   sector                text,                  -- industrial sector
   geographic_area       text,                  -- Aleppo / Aleppo countryside / Idlib ...
   is_breadwinner        boolean,
@@ -135,7 +137,8 @@ $$;
 
 -- Dashboard view: one line per beneficiary with counts.
 -- security_invoker = the security rules of the person asking apply.
-create or replace view public.beneficiary_overview
+drop view if exists public.beneficiary_overview;
+create view public.beneficiary_overview
 with (security_invoker = true) as
 select b.*,
        p.username,
